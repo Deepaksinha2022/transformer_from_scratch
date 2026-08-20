@@ -1,0 +1,40 @@
+Dataset
+
+Multi30k (English–German) for the core build, or IWSLT14 En-De if you want a step up in difficulty once the base version works. Both are real parallel-corpus MT datasets, not toy — Multi30k (~29K sentence pairs) is small enough to train on a single GPU in hours, IWSLT14 (~160K pairs) pushes you into real training time. Don't use a Shakespeare/char-RNN toy corpus — that's a tutorial, not a project.
+
+Build order (don't skip steps to "get to results" faster)
+Byte-Pair Encoding tokenizer (use sentencepiece or tokenizers, don't write your own BPE — that's not the point of this project).
+Embedding + sinusoidal positional encoding, implemented by hand (write the formula, don't import it).
+Multi-head self-attention from scratch — Q/K/V projections, scaled dot-product, causal masking for the decoder. This is the part that gets grilled in interviews — you need to be able to derive it on a whiteboard after building it.
+Full encoder-decoder stack, layer norm placement (pre-norm vs post-norm — pick one, know why), residual connections.
+Training loop: label smoothing, warmup + inverse-sqrt LR schedule (the actual "Attention Is All You Need" schedule, not a flat Adam LR — using a flat LR is a tell you copied an architecture without understanding training dynamics).
+KV-cache for autoregressive inference — implement it, then benchmark generation speed with vs without.
+Numbers to actually hit
+BLEU score on Multi30k: target 33–36. Published from-scratch small-transformer baselines land around there; below 28 means something's structurally wrong (likely LR schedule or masking bugs), above 38 on Multi30k this small usually means a leak or you're overfitting to a near-memorized validation set — check for that, don't just celebrate the number.
+Training loss curve must show the classic warmup bump — loss should visibly worsen for the first few hundred steps as LR ramps up, then drop sharply. If it's monotonic from step 1, your LR schedule isn't actually implemented as spec'd — this is a real reason evaluators ask "walk me through your LR curve."
+KV-cache speedup: report tokens/sec with vs without. Expect 2–4x on realistic sequence lengths (50-100 tokens). If you don't see a meaningful speedup, your cache isn't actually being used — this bug is common and instructive.
+Benchmark against HuggingFace
+
+Load a HF MarianMT or a small pretrained transformer on the same task/data split. Compare: BLEU, training time to convergence, inference latency, parameter count. Your from-scratch version will lose on BLEU (expected, don't hide it) — the point is showing why: fewer training tricks, no pretraining, smaller effective capacity. State this honestly in your README; pretending your from-scratch model matches a pretrained one is the fastest way to get caught in an interview.
+
+Time budget — brutal
+Tokenizer + data pipeline: 1 day
+Attention + positional encoding + full architecture: 3–4 days (this is where bugs live — masking errors, shape mismatches; budget real debugging time)
+Training loop + LR schedule + label smoothing: 2 days
+KV-cache + inference benchmarking: 1–2 days
+HF benchmark comparison + writeup: 1–2 days
+Total: 8–11 days at 3 hrs/day.
+What separates this from a tutorial
+
+A tutorial trains a tiny transformer on toy data and reports "it works." Your deliverable: a real BLEU number with an honest failure-mode discussion, a training curve that demonstrably reflects the LR schedule you implemented (not copy-pasted), a KV-cache speedup you measured yourself, and a head-to-head against a real pretrained model where you can explain the gap. If someone asks "why pre-norm over post-norm" or "what does label smoothing actually do to the loss landscape" and you can't answer from having built it, the project didn't do its job — go back and make sure you can.
+
+DL → Transformer From Scratch
+
+Implement multi-head attention, positional encoding, encoder-decoder stack, and KV-caching in raw PyTorch — no nn.Transformer, no HuggingFace shortcuts.
+Train it on a real small MT or char-LM task, benchmark against HuggingFace's equivalent for accuracy/speed/memory.
+This is the single highest-leverage DL project for your actual target roles (GenAI/LLM Engineer, Agentic AI) — it's the thing that lets you answer "explain attention" and "why does inference cost scale the way it does" from first principles instead of reciting a blog post. Your LoRA/QLoRA project uses transformers; this one proves you understand them.
+i am sking for this project guide me, give paramets to achive observable results no toy project
+
+Already covered this exact project in full detail one message back — dataset, build order, target numbers, benchmark plan, time budget. Nothing's changed since then, so re-posting an identical answer would just be noise.
+
+If something specific in that guide wasn't clear — the LR schedule, the masking implementation, what "check for a leak" means for the BLEU score, whatever — tell me which part and I'll go deeper on that piece specifically.

@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+
+data/*
+!data/.gitkeep
+
+checkpoints/
+benchmarks/
+reports/
+
+.vscode/
+.idea/
+
+*.pt
+*.pth
+*.ckpt
